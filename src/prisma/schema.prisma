@@ -1,0 +1,87 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum OtpType {
+  EMAIL_VERIFY
+  FORGOT_PASSWORD
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  BLOCKED
+}
+
+model User {
+  id            Int            @id @default(autoincrement())
+  email         String         @unique
+  password      String
+  role          UserRole       @default(USER)
+  status        UserStatus     @default(ACTIVE)
+  isVerified    Boolean        @default(false)
+
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  profile       UserProfile?
+  otpRecords    OtpVerification[]
+  sessions      Session[]
+}
+
+
+model UserProfile {
+  id        Int     @id @default(autoincrement())
+
+  userId    Int     @unique
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  name      String
+  phone     String  @unique
+  address   String?
+  avatar    String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+}
+
+model OtpVerification {
+  id        Int      @id @default(autoincrement())
+
+  userId    Int     @unique
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      OtpType
+  otp       String
+  expireAt  DateTime 
+  status        UserStatus     @default(ACTIVE)
+}
+
+model Session {
+  id            Int       @id @default(autoincrement())
+
+  userId        Int
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  refreshToken  String
+  userAgent     String?
+  ipAddress     String?
+
+  createdAt     DateTime  @default(now())
+  expiresAt     DateTime
+}
